@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>JUMAT BERKAH EXCLUSIVE ✨</title>
+    <style>
+        :root { --primary: #00ff88; --bg: #051612; --gold: #ffd700; --red: #ff4444; }
+        body, html { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: var(--bg); font-family: 'Inter', sans-serif; color: white; }
+        #game-area { position: relative; width: 100%; height: 100vh; display: flex; align-items: center; justify-content: center; z-index: 5; }
+        
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.05); backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 35px;
+            padding: 30px 20px; width: 85%; max-width: 340px; text-align: center;
+            box-shadow: 0 25px 50px rgba(0,0,0,0.5); animation: zoomIn 0.5s ease-out;
+        }
+
+        input {
+            width: 85%; padding: 15px; border-radius: 15px; border: 1px solid var(--primary);
+            background: rgba(0,0,0,0.3); color: white; text-align: center; font-size: 1.1rem;
+            margin-top: 15px; outline: none; letter-spacing: 1px;
+        }
+
+        .btn-modern {
+            background: linear-gradient(135deg, var(--primary), #00ccff); color: #003322;
+            padding: 18px; border: none; border-radius: 20px; font-weight: 800;
+            font-size: 1rem; margin-top: 20px; cursor: pointer; text-transform: uppercase; width: 95%;
+        }
+
+        .bubble {
+            position: absolute; width: 80px; height: 80px; background: rgba(0, 255, 136, 0.1);
+            border: 2px solid var(--primary); border-radius: 50%; display: flex; 
+            align-items: center; justify-content: center; font-size: 35px; z-index: 10; animation: float 3s infinite;
+        }
+
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-20px); } }
+        @keyframes zoomIn { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
+        
+        .score-bar { position: fixed; top: 30px; width: 100%; display: flex; justify-content: center; z-index: 100; }
+        .score-val { background: rgba(0, 255, 255, 0.1); padding: 10px 30px; border-radius: 100px; border: 1px solid var(--primary); font-weight: 900; color: var(--primary); }
+        .hide { display: none !important; }
+        .error { color: var(--red); font-size: 0.85rem; margin-top: 15px; font-weight: bold; background: rgba(255,0,0,0.1); padding: 10px; border-radius: 10px; }
+        .sawer { position: absolute; pointer-events: none; z-index: 1000; animation: burst 1s forwards; }
+        @keyframes burst { 0% { transform: scale(0); opacity: 1; } 100% { transform: translate(var(--tx), var(--ty)) rotate(360deg); opacity: 0; } }
+    </style>
+</head>
+<body>
+
+    <div class="score-bar" id="ui-score" style="display: none;">
+        <div class="score-val">PROGRESS BERKAH: <span id="skor">0</span>/10</div>
+    </div>
+
+    <div id="game-area">
+        <div id="screen-auth" class="glass-panel">
+            <div style="font-size: 50px;">🕌</div>
+            <h2 style="margin: 10px 0;">JUMAT BERKAH</h2>
+            <p style="font-size: 0.9rem; opacity: 0.8;">Khusus yang belum pernah klaim.<br>Masukkan nomor DANA kamu:</p>
+            <input type="tel" id="input-phone" placeholder="08xxxxxxxxxx" maxlength="13">
+            <div id="msg-error" class="error hide"></div>
+            <button class="btn-modern" onclick="validateUser()">CEK KUOTA</button>
+        </div>
+
+        <div id="screen-win" class="glass-panel hide">
+            <h1 style="color: var(--gold); margin: 0;">BERKAH! 🏆</h1>
+            <p>HP kamu terpilih mendapatkan saweran panggung! Klik tombol di bawah:</p>
+            <a href="https://link.dana.id/danakaget?c=ss5svys2f&r=dBwUPg&orderId=20260322101214555115010300166562770177743" 
+               class="btn-modern" style="background: var(--gold);" onclick="finalLock()">🧧 KLAIM SEKARANG</a>
+        </div>
+    </div>
+
+    <script>
+        // DAFTAR BLACKLIST NOMOR
+        const blacklist = ["085716363125", "083869836106", "087711555340", "083135226411", "0895404740338", "082141374361"];
+
+        let score = 0;
+        let gameActive = false;
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function vibrate(ms) { if (navigator.vibrate) navigator.vibrate(ms); }
+
+        function validateUser() {
+            const phone = document.getElementById('input-phone').value.trim();
+            const err = document.getElementById('msg-error');
+            
+            // 1. Cek Format Nomor (Anti Ngasal)
+            const phoneReg = /^08[0-9]{8,11}$/;
+            if (!phoneReg.test(phone)) {
+                err.innerText = "Format nomor salah! Harus mulai 08... (10-13 angka)";
+                err.classList.remove('hide');
+                return;
+            }
+
+            // 2. Cek Blacklist Nomor
+            if (blacklist.includes(phone)) {
+                err.innerText = "Nomor ini sudah pernah dapat THR sebelumnya!";
+                err.classList.remove('hide');
+                vibrate([100, 50, 100]);
+                return;
+            }
+
+            // 3. Cek Kunci Device (Anti Ganti Nomor di HP yang sama)
+            if (localStorage.getItem('device_locked_jumat') === 'true') {
+                err.innerText = "HP ini sudah pernah klaim! Berbagi itu indah, kasih yang lain ya.";
+                err.classList.remove('hide');
+                return;
+            }
+
+            // Jika Lolos
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            document.getElementById('screen-auth').classList.add('hide');
+            document.getElementById('ui-score').style.display = 'flex';
+            gameActive = true;
+            spawnBubble();
+        }
+
+        function spawnBubble() {
+            if (!gameActive || score >= 10) return;
+            const b = document.createElement('div');
+            b.className = 'bubble';
+            b.innerHTML = ['✨', '📿', '🕌', '🧧'][Math.floor(Math.random()*4)];
+            b.style.left = (Math.random() * 60 + 20) + 'vw';
+            b.style.top = (Math.random() * 60 + 20) + 'vh';
+            
+            b.onclick = (e) => {
+                score++;
+                document.getElementById('skor').innerText = score;
+                vibrate(40);
+                b.remove();
+                if (score >= 10) win();
+                else spawnBubble();
+            };
+            document.body.appendChild(b);
+        }
+
+        function win() {
+            gameActive = false;
+            document.getElementById('ui-score').style.display = 'none';
+            document.getElementById('screen-win').classList.remove('hide');
+            
+            // Musik Panggung Meriah
+            [261, 329, 392, 523, 659, 784, 1046].forEach((f, i) => {
+                setTimeout(() => {
+                    const o = audioCtx.createOscillator(); const g = audioCtx.createGain();
+                    o.type = 'sawtooth'; o.frequency.value = f;
+                    g.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                    g.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + 1);
+                    o.connect(g); g.connect(audioCtx.destination);
+                    o.start(); o.stop(audioCtx.currentTime + 1);
+                }, i * 150);
+            });
+
+            // Saweran Koin
+            for(let i=0; i<30; i++) {
+                const s = document.createElement('div');
+                s.className = 'sawer'; s.innerHTML = '💰';
+                s.style.left = '50%'; s.style.top = '50%';
+                s.style.setProperty('--tx', (Math.random()*400 - 200) + 'px');
+                s.style.setProperty('--ty', (Math.random()*400 - 200) + 'px');
+                document.body.appendChild(s);
+            }
+        }
+
+        function finalLock() {
+            // KUNCI HP SELAMANYA
+            localStorage.setItem('device_locked_jumat', 'true');
+        }
+    </script>
+</body>
+</html>
